@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JD查看编辑</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #f0f2f5; color: #333; line-height: 1.6;
+}
+.app { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+
+.nav { display: flex; gap: 8px; margin-bottom: 20px; }
+.nav-btn { text-decoration: none; padding: 7px 16px; border-radius: 8px; font-size: 13px; border: 1px solid #d1d5db; color: #555; background: #fff; transition: all 0.15s; }
+.nav-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+.nav-btn.active { background: #3b82f6; border-color: #3b82f6; color: #fff; font-weight: 600; }
+
+.container {
+  background: #fff;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.container h2 { text-align: center; margin-bottom: 24px; font-size: 20px; color: #1a1a2e; }
+
+.tabs { display: flex; gap: 4px; background: #e5e7eb; border-radius: 8px; padding: 3px; margin-bottom: 24px; }
+.tab { flex: 1; border: none; background: transparent; padding: 8px 18px; border-radius: 6px; font-size: 14px; cursor: pointer; color: #555; transition: all 0.15s; }
+.tab.active { background: #fff; color: #3b82f6; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.tab:hover:not(.active) { color: #333; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.field-group { margin-bottom: 20px; }
+.field-group label { display: block; font-size: 14px; font-weight: 600; color: #444; margin-bottom: 8px; }
+select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+  color: #333;
+  outline: none;
+  cursor: pointer;
+}
+select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+
+input[type=file] { width: 100%; padding: 10px 0; }
+#count { font-size: 13px; color: #888; margin-top: 4px; }
+
+#jdContent {
+  width: 100%;
+  min-height: 320px;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.7;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+}
+#jdContent:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+#jdContent[readonly] { background: #f9fafb; color: #888; }
+
+#updateBtn {
+  width: 100%;
+  padding: 12px;
+  background: #16a34a;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.15s;
+}
+#updateBtn:hover:not(:disabled) { background: #15803d; }
+#updateBtn:disabled { background: #d1d5db; color: #9ca3af; cursor: not-allowed; }
+
+#uploadBtn {
+  width: 100%;
+  padding: 12px;
+  background: #1677ff;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.15s;
+}
+#uploadBtn:hover { background: #0958d9; }
+#uploadBtn:disabled { background: #9ca3af; cursor: not-allowed; }
+
+.status {
+  margin-top: 20px;
+  white-space: pre-wrap;
+  background: #fafafa;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  font-size: 13px;
+  color: #444;
+  word-break: break-word;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav">
+    <a class="nav-btn" href="index.html">简历数据查看</a>
+    <a class="nav-btn active" href="jd.html">JD查看编辑</a>
+  </nav>
+
+  <div class="container">
+    <h2>JD查看编辑</h2>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="jd">JD信息</button>
+      <button class="tab" data-tab="upload">简历上传</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-jd">
+      <div class="field-group">
+        <label for="jdJob">选择岗位</label>
+        <select id="jdJob">
+          <option value="">点击展开选择岗位</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="jdContent">JD 内容</label>
+        <textarea id="jdContent" placeholder="请先在上方选择岗位，此处显示该岗位的 JD 内容" readonly></textarea>
+      </div>
+
+      <button id="updateBtn" disabled>更新JD</button>
+
+      <div class="status" id="jdStatus"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-upload">
+      <div class="field-group">
+        <label for="uploadJob">选择岗位</label>
+        <select id="uploadJob">
+          <option value="">点击展开选择岗位</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="files">选择简历文件</label>
+        <input type="file" id="files" multiple accept=".txt">
+        <div id="count"></div>
+      </div>
+
+      <button id="uploadBtn">开始上传</button>
+
+      <div class="status" id="uploadStatus"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 常量与 DOM 引用 =====
+const WEBHOOK_URL = 'http://10.5.2.17:5678/webhook-test/90d41ba6-d5ba-4058-86b0-fdf853cba045'
+const jdJob = document.getElementById('jdJob')
+const jdContentEl = document.getElementById('jdContent')
+const updateBtn = document.getElementById('updateBtn')
+const jdStatusEl = document.getElementById('jdStatus')
+const uploadJob = document.getElementById('uploadJob')
+const fileInput = document.getElementById('files')
+const countEl = document.getElementById('count')
+const uploadBtn = document.getElementById('uploadBtn')
+const uploadStatusEl = document.getElementById('uploadStatus')
+
+let currentJdId = null
+let loadedJdContent = ''
+
+// ===== 标签页切换：JD信息 / 简历上传 =====
+const tabs = document.querySelectorAll('.tab')
+tabs.forEach(t => {
+  t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.toggle('active', x === t))
+    document.querySelectorAll('.tab-panel').forEach(p => {
+      p.classList.toggle('active', p.id === 'tab-' + t.dataset.tab)
+    })
+  })
+})
+
+// ===== 下拉框懒加载：点击触发 SQL 查询，将查询结果填入下拉框 =====
+async function loadJobsFor(selectEl) {
+  if (selectEl.dataset.loaded) return
+  selectEl.dataset.loaded = '1'
+  try {
+    const res = await fetch('/api/jobs')
+    const data = await res.json()
+    selectEl.innerHTML = '<option value="">请选择岗位</option>'
+    if (data.jobs && data.jobs.length) {
+      data.jobs.forEach(j => {
+        const opt = document.createElement('option')
+        opt.value = j.position
+        opt.dataset.id = j.id
+        opt.textContent = j.position
+        selectEl.appendChild(opt)
+      })
+    } else {
+      selectEl.innerHTML = '<option value="">暂无岗位数据</option>'
+    }
+  } catch (e) {
+    selectEl.innerHTML = '<option value="">岗位列表加载失败</option>'
+  }
+}
+;[jdJob, uploadJob].forEach(sel => {
+  sel.addEventListener('click', () => loadJobsFor(sel))
+  sel.addEventListener('focus', () => loadJobsFor(sel))
+})
+
+// ===== JD信息：选中岗位后，查询并展示该岗位的 JD 内容 =====
+async function loadJdContent() {
+  const position = jdJob.value
+  if (!position) return
+  jdContentEl.value = ''
+  jdContentEl.setAttribute('readonly', '')
+  updateBtn.disabled = true
+  jdStatusEl.textContent = '正在加载 JD 内容...'
+  try {
+    const res = await fetch('/api/jd?position=' + encodeURIComponent(position))
+    const data = await res.json()
+    currentJdId = data.id
+    loadedJdContent = data.jd_content || ''
+    jdContentEl.value = loadedJdContent
+    jdContentEl.removeAttribute('readonly')
+    jdStatusEl.textContent = data.id == null ? '该岗位暂无 JD 内容' : ''
+  } catch (e) {
+    currentJdId = null
+    loadedJdContent = ''
+    jdStatusEl.textContent = 'JD 内容加载失败：' + e
+  }
+}
+jdJob.addEventListener('change', loadJdContent)
+
+// ===== JD信息：内容被编辑后，才允许点击"更新JD" =====
+function syncUpdateBtn() {
+  updateBtn.disabled = !(currentJdId != null && jdContentEl.value !== loadedJdContent)
+}
+jdContentEl.addEventListener('input', syncUpdateBtn)
+
+// ===== JD信息：更新JD（UPDATE 语句） =====
+async function updateJd() {
+  if (updateBtn.disabled) return
+  jdStatusEl.textContent = '正在更新 JD...'
+  updateBtn.disabled = true
+  try {
+    const res = await fetch('/api/jd', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: currentJdId, jd_content: jdContentEl.value })
+    })
+    const data = await res.json()
+    if (data.success) {
+      loadedJdContent = jdContentEl.value
+      jdStatusEl.textContent = 'JD 更新成功！'
+    } else {
+      jdStatusEl.textContent = 'JD 更新失败：' + (data.error || '未知错误')
+    }
+  } catch (e) {
+    jdStatusEl.textContent = 'JD 更新失败：\n' + e
+  }
+  syncUpdateBtn()
+}
+updateBtn.addEventListener('click', updateJd)
+
+// ===== 简历上传：文件 + 所选岗位一起 HTTP 发送 =====
+async function upload() {
+  if (fileInput.files.length === 0) { alert('请选择TXT文件'); return }
+  const job = uploadJob.value
+  if (!job) { alert('请选择岗位'); return }
+
+  uploadStatusEl.textContent = '上传中...'
+  uploadBtn.disabled = true
+
+  const formData = new FormData()
+  for (let i = 0; i < fileInput.files.length; i++) {
+    formData.append('files', fileInput.files[i], fileInput.files[i].name)
+  }
+  formData.append('job', job)
+
+  try {
+    const response = await fetch(WEBHOOK_URL, { method: 'POST', body: formData })
+    const text = await response.text()
+    uploadStatusEl.textContent = '上传完成！\n\n' + text
+  } catch (e) {
+    uploadStatusEl.textContent = '上传失败：\n' + e
+  } finally {
+    uploadBtn.disabled = false
+  }
+}
+uploadBtn.addEventListener('click', upload)
+</script>
+</body>
+</html>

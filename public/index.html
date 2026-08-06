@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简历数据看板</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #f0f2f5; color: #333; line-height: 1.6;
+}
+.app { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+
+.app-header { margin-bottom: 20px; }
+.app-header h1 { font-size: 22px; font-weight: 600; color: #1a1a2e; }
+
+/* ===== 主标签页：简历数据查看 / JD信息 / 简历上传 ===== */
+.main-tabs { display: flex; gap: 4px; background: #e5e7eb; border-radius: 8px; padding: 4px; margin-bottom: 20px; }
+.main-tab { flex: 1; border: none; background: transparent; padding: 9px 18px; border-radius: 6px; font-size: 14px; cursor: pointer; color: #555; transition: all 0.15s; }
+.main-tab.active { background: #fff; color: #3b82f6; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.main-tab:hover:not(.active) { color: #333; }
+.main-panel { display: none; }
+.main-panel.active { display: block; }
+
+.header { display: flex; align-items: center; margin-bottom: 20px; }
+.stats { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 10px; padding: 10px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.stat-item { display: flex; flex-direction: column; align-items: center; min-width: 60px; }
+.stat-num { font-size: 22px; font-weight: 700; color: #3b82f6; }
+.stat-num.pass { color: #22c55e; }
+.stat-label { font-size: 12px; color: #888; margin-top: -2px; }
+.stat-divider { width: 1px; height: 32px; background: #e5e7eb; }
+
+.toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+.tabs { display: flex; gap: 4px; background: #e5e7eb; border-radius: 8px; padding: 3px; flex-shrink: 0; }
+.tab { border: none; background: transparent; padding: 6px 18px; border-radius: 6px; font-size: 13px; cursor: pointer; color: #555; transition: all 0.15s; white-space: nowrap; }
+.tab.active { background: #fff; color: #3b82f6; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.tab:hover:not(.active) { color: #333; }
+
+.sort-group { display: flex; align-items: center; gap: 4px; }
+.filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; margin-left: auto; flex-shrink: 0; }
+#jobFilter {
+  padding: 0 12px;
+  height: 32px;
+  min-width: 120px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #fff;
+  color: #555;
+  outline: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+#jobFilter:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+.sort-label { font-size: 13px; color: #888; margin-right: 2px; white-space: nowrap; }
+.sort-btn { border: 1px solid #d1d5db; background: #fff; height: 32px; min-width: 84px; padding: 0 14px; border-radius: 6px; font-size: 13px; cursor: pointer; color: #555; transition: all 0.15s; white-space: nowrap; box-sizing: border-box; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.sort-btn.active { border-color: #3b82f6; color: #3b82f6; background: #eff6ff; }
+.sort-btn:hover:not(.active) { border-color: #9ca3af; }
+
+.loading, .empty { text-align: center; padding: 80px 0; color: #999; font-size: 15px; }
+
+.card { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; }
+.card-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid #f3f4f6; flex-wrap: wrap; gap: 8px; }
+.card-header-left { display: flex; align-items: center; gap: 10px; }
+.resume-id { font-size: 15px; font-weight: 600; color: #1a1a2e; }
+.result-tag { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.result-tag.pass { background: #dcfce7; color: #16a34a; }
+.result-tag.fail { background: #fef2f2; color: #dc2626; }
+.card-header-right { display: flex; align-items: center; gap: 16px; }
+.score { font-size: 20px; font-weight: 700; }
+.date { font-size: 13px; color: #999; }
+.card-body { padding: 20px 24px; }
+.field-block { margin-bottom: 20px; }
+.field-block:last-child { margin-bottom: 0; }
+.field-block h3 { font-size: 14px; font-weight: 600; color: #3b82f6; margin-bottom: 8px; padding-left: 10px; border-left: 3px solid #3b82f6; }
+.field-content { font-size: 14px; color: #444; line-height: 1.8; word-break: break-word; background: #f9fafb; padding: 14px 16px; border-radius: 8px; max-height: 320px; overflow-y: auto; }
+.empty-inline { color: #999; }
+.md h1, .md h2, .md h3, .md h4 { font-size: 15px; color: #1a1a2e; margin: 14px 0 8px; font-weight: 600; }
+.md h1:first-child, .md h2:first-child, .md h3:first-child, .md h4:first-child { margin-top: 0; }
+.md p { margin: 6px 0; }
+.md ul, .md ol { margin: 6px 0; padding-left: 24px; }
+.md li { margin: 3px 0; }
+.md strong { color: #1a1a2e; }
+.md code { background: #eef2f7; color: #c7254e; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; font-family: Consolas, 'Courier New', monospace; }
+.md pre { background: #1e293b; color: #e2e8f0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; margin: 8px 0; line-height: 1.6; }
+.md pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+.md blockquote { border-left: 3px solid #3b82f6; margin: 8px 0; padding: 4px 14px; color: #666; background: #eff6ff; border-radius: 0 6px 6px 0; }
+.md table { border-collapse: collapse; margin: 8px 0; width: 100%; display: block; overflow-x: auto; }
+.md th, .md td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; }
+.md th { background: #f3f4f6; color: #1a1a2e; font-weight: 600; }
+.md hr { border: none; border-top: 1px solid #e5e7eb; margin: 12px 0; }
+.card-footer { padding: 14px 24px; border-top: 1px solid #f3f4f6; text-align: center; }
+.btn-original { border: 1px solid #3b82f6; background: #fff; color: #3b82f6; padding: 8px 28px; border-radius: 8px; font-size: 14px; cursor: pointer; transition: all 0.15s; }
+.btn-original:hover { background: #3b82f6; color: #fff; }
+
+.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 20px; }
+.pagination button { border: 1px solid #d1d5db; background: #fff; padding: 7px 22px; border-radius: 8px; font-size: 13px; cursor: pointer; color: #333; transition: all 0.15s; }
+.pagination button:hover:not(:disabled) { border-color: #3b82f6; color: #3b82f6; }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-info { font-size: 14px; color: #555; display: flex; align-items: center; gap: 4px; }
+.jump-input { width: 52px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 6px; text-align: center; font-size: 14px; font-weight: 600; color: #3b82f6; outline: none; }
+.jump-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+
+/* ===== JD信息 / 简历上传 面板 ===== */
+.panel-card { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 30px; }
+.field-group { margin-bottom: 20px; }
+.field-group label { display: block; font-size: 14px; font-weight: 600; color: #444; margin-bottom: 8px; }
+.panel-card select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+  color: #333;
+  outline: none;
+  cursor: pointer;
+}
+.panel-card select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+input[type=file] { width: 100%; padding: 10px 0; }
+#count { font-size: 13px; color: #888; margin-top: 4px; }
+#jdContent {
+  width: 100%;
+  min-height: 320px;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.7;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+}
+#jdContent:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+#jdContent[readonly] { background: #f9fafb; color: #888; }
+#updateBtn {
+  width: 100%;
+  padding: 12px;
+  background: #16a34a;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.15s;
+}
+#updateBtn:hover:not(:disabled) { background: #15803d; }
+#updateBtn:disabled { background: #d1d5db; color: #9ca3af; cursor: not-allowed; }
+#uploadBtn {
+  width: 100%;
+  padding: 12px;
+  background: #1677ff;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.15s;
+}
+#uploadBtn:hover { background: #0958d9; }
+#uploadBtn:disabled { background: #9ca3af; cursor: not-allowed; }
+.status {
+  margin-top: 20px;
+  white-space: pre-wrap;
+  background: #fafafa;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  font-size: 13px;
+  color: #444;
+  word-break: break-word;
+}
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 40px; }
+.modal { background: #fff; border-radius: 12px; width: 100%; max-width: 800px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 8px 40px rgba(0,0,0,0.15); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #f3f4f6; flex-shrink: 0; }
+.modal-header h2 { font-size: 16px; font-weight: 600; color: #1a1a2e; }
+.modal-close { border: none; background: none; font-size: 24px; color: #999; cursor: pointer; padding: 0 4px; line-height: 1; }
+.modal-close:hover { color: #333; }
+.modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+.all-lo-content { font-size: 14px; color: #444; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <h1>简历数据看板</h1>
+  </header>
+
+  <div class="main-tabs">
+    <button class="main-tab active" data-panel="resume">简历数据查看</button>
+    <button class="main-tab" data-panel="jd">JD信息</button>
+    <button class="main-tab" data-panel="upload">简历上传</button>
+  </div>
+
+  <div class="main-panel active" id="panel-resume">
+    <header class="header">
+      <div class="stats">
+        <div class="stat-item">
+          <span class="stat-num" id="totalCount">0</span>
+          <span class="stat-label">总简历数</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-num pass" id="passCount">0</span>
+          <span class="stat-label">通过</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="tabs" id="tabs"></div>
+      <div class="filter-group">
+        <select id="jobFilter">
+          <option value="">全部岗位</option>
+        </select>
+        <span class="sort-label">排序：</span>
+        <button class="sort-btn" data-sort="updated_at" id="sortUpdated">更新时间</button>
+        <button class="sort-btn" data-sort="score" id="sortScore">评分</button>
+      </div>
+    </div>
+
+    <div id="content"></div>
+
+    <div class="pagination" id="pagination" style="display:none">
+      <button id="btnPrev">上一条</button>
+      <span class="page-info">
+        第 <input class="jump-input" id="jumpInput" type="text"> / <span id="totalPages">0</span> 条
+      </span>
+      <button id="btnNext">下一条</button>
+    </div>
+  </div>
+
+  <div class="main-panel" id="panel-jd">
+    <div class="panel-card">
+      <div class="field-group">
+        <label for="jdJob">选择岗位</label>
+        <select id="jdJob">
+          <option value="">点击展开选择岗位</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="jdContent">JD 内容</label>
+        <textarea id="jdContent" placeholder="请先在上方选择岗位，此处显示该岗位的 JD 内容" readonly></textarea>
+      </div>
+      <button id="updateBtn" disabled>更新JD</button>
+      <div class="status" id="jdStatus"></div>
+    </div>
+  </div>
+
+  <div class="main-panel" id="panel-upload">
+    <div class="panel-card">
+      <div class="field-group">
+        <label for="uploadJob">选择岗位</label>
+        <select id="uploadJob">
+          <option value="">点击展开选择岗位</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="files">选择简历文件</label>
+        <input type="file" id="files" multiple accept=".txt">
+        <div id="count"></div>
+      </div>
+      <button id="uploadBtn">开始上传</button>
+      <div class="status" id="uploadStatus"></div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+
+<div class="modal-overlay" id="modalOverlay" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>简历原始信息</h2>
+      <button class="modal-close" id="modalClose">&times;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ===== 主标签页切换：简历数据查看 / JD信息 / 简历上传 =====
+const mainTabs = document.querySelectorAll('.main-tab')
+mainTabs.forEach(btn => {
+  btn.addEventListener('click', () => {
+    mainTabs.forEach(b => b.classList.toggle('active', b === btn))
+    document.querySelectorAll('.main-panel').forEach(p => {
+      p.classList.toggle('active', p.id === 'panel-' + btn.dataset.panel)
+    })
+  })
+})
+
+// ===== 简历数据查看 =====
+// State
+const state = { tab: '全部', sortBy: 'updated_at', offset: 0, total: 0, resume: null, job: '' }
+
+// DOM refs
+const $ = (s) => document.querySelector(s)
+const totalCountEl = $('#totalCount')
+const passCountEl = $('#passCount')
+const tabsEl = $('#tabs')
+const contentEl = $('#content')
+const paginationEl = $('#pagination')
+const btnPrev = $('#btnPrev')
+const btnNext = $('#btnNext')
+const jumpInput = $('#jumpInput')
+const totalPagesEl = $('#totalPages')
+const sortUpdated = $('#sortUpdated')
+const sortScore = $('#sortScore')
+const jobFilter = $('#jobFilter')
+const modalOverlay = $('#modalOverlay')
+const modalBody = $('#modalBody')
+const modalClose = $('#modalClose')
+
+// Tabs
+const TABS = ['全部', '通过', '不通过']
+TABS.forEach(t => {
+  const btn = document.createElement('button')
+  btn.className = 'tab' + (t === state.tab ? ' active' : '')
+  btn.textContent = t
+  btn.addEventListener('click', () => { state.tab = t; state.offset = 0; refresh() })
+  tabsEl.appendChild(btn)
+})
+
+// Sort buttons
+sortUpdated.addEventListener('click', () => { state.sortBy = 'updated_at'; state.offset = 0; refresh() })
+sortScore.addEventListener('click', () => { state.sortBy = 'score'; state.offset = 0; refresh() })
+
+// Pagination
+btnPrev.addEventListener('click', () => { if (state.offset > 0) { state.offset--; loadResume() } })
+btnNext.addEventListener('click', () => { if (state.offset + 1 < state.total) { state.offset++; loadResume() } })
+jumpInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const n = parseInt(jumpInput.value)
+    if (!isNaN(n) && n >= 1 && n <= state.total) { state.offset = n - 1; jumpInput.value = ''; loadResume() }
+    else { jumpInput.value = '' }
+  }
+})
+
+// Modal
+modalClose.addEventListener('click', () => { modalOverlay.style.display = 'none' })
+modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) modalOverlay.style.display = 'none' })
+
+async function fetchJSON(url) {
+  const res = await fetch(url)
+  return res.json()
+}
+
+function scoreColor(s) {
+  if (s >= 80) return '#22c55e'
+  if (s >= 60) return '#eab308'
+  return '#ef4444'
+}
+
+function formatDate(d) {
+  if (!d) return ''
+  return new Date(d).toLocaleString('zh-CN', { hour12: false })
+}
+
+async function loadCounts() {
+  const url = '/api/resumes/counts' + (state.job ? '?job=' + encodeURIComponent(state.job) : '')
+  const data = await fetchJSON(url)
+  totalCountEl.textContent = data.total
+  passCountEl.textContent = data.passCount
+}
+
+async function loadResume() {
+  contentEl.innerHTML = '<div class="loading">加载中...</div>'
+  const params = new URLSearchParams({ sortBy: state.sortBy, offset: state.offset })
+  if (state.tab !== '全部') params.set('result', state.tab)
+  if (state.job) params.set('job', state.job)
+  const json = await fetchJSON('/api/resumes?' + params)
+  state.total = json.total
+  state.resume = json.data
+  render()
+}
+
+// 岗位筛选下拉框：选项来自 resume_ai_result 表的 job 列
+async function loadJobFilterOptions() {
+  try {
+    const data = await fetchJSON('/api/resume-jobs')
+    data.jobs.forEach(j => {
+      const opt = document.createElement('option')
+      opt.value = j
+      opt.textContent = j
+      jobFilter.appendChild(opt)
+    })
+  } catch (e) {
+    console.error('加载岗位检索条件失败', e)
+  }
+}
+jobFilter.addEventListener('change', () => {
+  state.job = jobFilter.value
+  state.offset = 0
+  refresh()
+})
+
+function render() {
+  // Tab active
+  tabsEl.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.textContent === state.tab))
+  // Sort active
+  sortUpdated.classList.toggle('active', state.sortBy === 'updated_at')
+  sortScore.classList.toggle('active', state.sortBy === 'score')
+
+  const r = state.resume
+  if (!r) {
+    contentEl.innerHTML = '<div class="empty">暂无数据</div>'
+    paginationEl.style.display = 'none'
+    return
+  }
+
+  const ci = state.offset + 1
+  contentEl.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <span class="resume-id">${escapeHtml(r.resume_id)}</span>
+          <span class="result-tag ${r.result === '通过' ? 'pass' : 'fail'}">${escapeHtml(r.result)}</span>
+        </div>
+        <div class="card-header-right">
+          <span class="score" style="color:${scoreColor(r.score)}">${r.score} 分</span>
+          <span class="date">${formatDate(r.updated_at)}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <section class="field-block">
+          <h3>基本信息</h3>
+          <div class="field-content md">${renderMarkdown(r.basic_info)}</div>
+        </section>
+        <section class="field-block">
+          <h3>JD 匹配分析</h3>
+          <div class="field-content md">${renderMarkdown(r.jd_analysis)}</div>
+        </section>
+        <section class="field-block">
+          <h3>综合评价</h3>
+          <div class="field-content md">${renderMarkdown(r.summary)}</div>
+        </section>
+      </div>
+      <div class="card-footer">
+        <button class="btn-original" data-id="${r.id}">查看简历原始信息</button>
+      </div>
+    </div>
+  `
+
+  document.querySelector('.btn-original').addEventListener('click', function () {
+    openModal(this.dataset.id)
+  })
+
+  paginationEl.style.display = 'flex'
+  totalPagesEl.textContent = state.total
+  jumpInput.placeholder = ci
+  btnPrev.disabled = state.offset === 0
+  btnNext.disabled = state.offset + 1 >= state.total
+}
+
+async function openModal(id) {
+  modalOverlay.style.display = 'flex'
+  modalBody.innerHTML = '<div class="loading">加载中...</div>'
+  const json = await fetchJSON('/api/resumes/' + id)
+  modalBody.innerHTML = `<pre class="all-lo-content">${escapeHtml(json.all_lo || '暂无数据')}</pre>`
+}
+
+// marked 配置：GFM（表格等）+ 自动换行渲染，适配 LLM 输出的 markdown
+marked.setOptions({ gfm: true, breaks: true })
+
+function renderMarkdown(md) {
+  if (!md) return '<span class="empty-inline">暂无数据</span>'
+  const raw = marked.parse(md)
+  return DOMPurify.sanitize(raw)
+}
+
+function escapeHtml(str) {
+  if (!str) return ''
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+}
+
+async function refresh() {
+  await Promise.all([loadCounts(), loadResume()])
+}
+
+refresh()
+loadJobFilterOptions()
+
+// ===== JD信息 =====
+const WEBHOOK_URL = 'http://10.5.2.17:5678/webhook-test/90d41ba6-d5ba-4058-86b0-fdf853cba045'
+const jdJob = $('#jdJob')
+const jdContentEl = $('#jdContent')
+const updateBtn = $('#updateBtn')
+const jdStatusEl = $('#jdStatus')
+const uploadJob = $('#uploadJob')
+const fileInput = $('#files')
+const countEl = $('#count')
+const uploadBtn = $('#uploadBtn')
+const uploadStatusEl = $('#uploadStatus')
+
+let currentJdId = null
+let loadedJdContent = ''
+
+// 下拉框懒加载：点击触发 SQL 查询，将查询结果填入下拉框
+async function loadJobsFor(selectEl) {
+  if (selectEl.dataset.loaded) return
+  selectEl.dataset.loaded = '1'
+  try {
+    const res = await fetch('/api/jobs')
+    const data = await res.json()
+    selectEl.innerHTML = '<option value="">请选择岗位</option>'
+    if (data.jobs && data.jobs.length) {
+      data.jobs.forEach(j => {
+        const opt = document.createElement('option')
+        opt.value = j.position
+        opt.dataset.id = j.id
+        opt.textContent = j.position
+        selectEl.appendChild(opt)
+      })
+    } else {
+      selectEl.innerHTML = '<option value="">暂无岗位数据</option>'
+    }
+  } catch (e) {
+    selectEl.innerHTML = '<option value="">岗位列表加载失败</option>'
+  }
+}
+;[jdJob, uploadJob].forEach(sel => {
+  sel.addEventListener('click', () => loadJobsFor(sel))
+  sel.addEventListener('focus', () => loadJobsFor(sel))
+})
+
+// JD信息：选中岗位后，查询并展示该岗位的 JD 内容
+async function loadJdContent() {
+  const position = jdJob.value
+  if (!position) return
+  jdContentEl.value = ''
+  jdContentEl.setAttribute('readonly', '')
+  updateBtn.disabled = true
+  jdStatusEl.textContent = '正在加载 JD 内容...'
+  try {
+    const res = await fetch('/api/jd?position=' + encodeURIComponent(position))
+    const data = await res.json()
+    currentJdId = data.id
+    loadedJdContent = data.jd_content || ''
+    jdContentEl.value = loadedJdContent
+    jdContentEl.removeAttribute('readonly')
+    jdStatusEl.textContent = data.id == null ? '该岗位暂无 JD 内容' : ''
+  } catch (e) {
+    currentJdId = null
+    loadedJdContent = ''
+    jdStatusEl.textContent = 'JD 内容加载失败：' + e
+  }
+}
+jdJob.addEventListener('change', loadJdContent)
+
+// JD信息：内容被编辑后，才允许点击"更新JD"
+function syncUpdateBtn() {
+  updateBtn.disabled = !(currentJdId != null && jdContentEl.value !== loadedJdContent)
+}
+jdContentEl.addEventListener('input', syncUpdateBtn)
+
+// JD信息：更新JD（UPDATE 语句）
+async function updateJd() {
+  if (updateBtn.disabled) return
+  jdStatusEl.textContent = '正在更新 JD...'
+  updateBtn.disabled = true
+  try {
+    const res = await fetch('/api/jd', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: currentJdId, jd_content: jdContentEl.value })
+    })
+    const data = await res.json()
+    if (data.success) {
+      loadedJdContent = jdContentEl.value
+      jdStatusEl.textContent = 'JD 更新成功！'
+    } else {
+      jdStatusEl.textContent = 'JD 更新失败：' + (data.error || '未知错误')
+    }
+  } catch (e) {
+    jdStatusEl.textContent = 'JD 更新失败：\n' + e
+  }
+  syncUpdateBtn()
+}
+updateBtn.addEventListener('click', updateJd)
+
+// ===== 简历上传 =====
+// 文件选择事件：更新已选文件数量提示
+fileInput.addEventListener('change', () => {
+  countEl.textContent = fileInput.files.length ? '已选择：' + fileInput.files.length + ' 个TXT文件' : ''
+})
+
+// 上传主函数：文件 + 所选岗位一起 HTTP 发送
+async function upload() {
+  if (fileInput.files.length === 0) { alert('请选择TXT文件'); return }
+  const job = uploadJob.value
+  if (!job) { alert('请选择岗位'); return }
+
+  uploadStatusEl.textContent = '上传中...'
+  uploadBtn.disabled = true
+
+  const formData = new FormData()
+  for (let i = 0; i < fileInput.files.length; i++) {
+    formData.append('files', fileInput.files[i], fileInput.files[i].name)
+  }
+  formData.append('job', job)
+
+  try {
+    const response = await fetch(WEBHOOK_URL, { method: 'POST', body: formData })
+    const text = await response.text()
+    uploadStatusEl.textContent = '上传完成！\n\n' + text
+  } catch (e) {
+    uploadStatusEl.textContent = '上传失败：\n' + e
+  } finally {
+    uploadBtn.disabled = false
+  }
+}
+uploadBtn.addEventListener('click', upload)
+</script>
+</body>
+</html>

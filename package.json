@@ -1,0 +1,14 @@
+{
+  "name": "resume-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dompurify": "^3.4.12",
+    "express": "^4.21.0",
+    "marked": "^18.0.7",
+    "mysql2": "^3.11.0"
+  }
+}
